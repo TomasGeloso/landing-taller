@@ -4,7 +4,6 @@ desktop.ini
 js/*.respaldo.js
 .wrangler/
 datos_david.txt
-documentos/
 
 # Fotos originales sin marca de agua (solo en esta computadora)
 originales/

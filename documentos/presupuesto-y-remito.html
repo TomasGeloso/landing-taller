@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annessi · Presupuesto y remito</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#16222B;--t:#1E5B8C;--ice:#E8EEF2;--line:#C9D3DA;--muted:#5A6B77;--warn:#FFF4C2}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;background:#D9E1E6;color:var(--ink);font:13px/1.45 'IBM Plex Sans',Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- barra (no se imprime) ---------- */
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px}
+.bar .tabs{display:flex;gap:4px;margin-right:auto}
+.bar button{border:1.5px solid #3A4A56;background:transparent;color:#fff;padding:8px 14px;cursor:pointer;font-weight:600}
+.bar button:hover{background:#22313B}
+.bar .tab[aria-pressed="true"]{background:#fff;color:var(--ink);border-color:#fff}
+.bar .main{background:var(--t);border-color:var(--t)}
+.bar .main:hover{background:#17496F}
+.hint{max-width:210mm;margin:12px auto 0;padding:0 16px;color:#3E4C57;font-size:13px}
+
+/* ---------- hoja A4 ---------- */
+.doc{width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:10mm 13mm 8mm;box-shadow:0 2px 14px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:9px}
+.doc[hidden]{display:none}
+.head{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:start;padding-bottom:12px;border-bottom:3px solid var(--t)}
+.head img{height:34px;display:block}
+.rs{margin-top:5px;font:600 10px/1 'IBM Plex Sans',Arial,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.emp{margin-top:8px;color:var(--muted);font-size:11.5px;line-height:1.5}
+.emp b{color:var(--ink);font-weight:600}
+.tipo{min-width:62mm;border:1.5px solid var(--ink);padding:8px 12px;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.tipo h1{margin:0;font:800 22px/1 'Archivo',Arial,sans-serif;letter-spacing:.02em;grid-column:1}
+.tipo .x{grid-column:2;grid-row:1/3;width:40px;height:40px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font:800 24px/1 'Archivo',Arial,sans-serif}
+.tipo .leyenda{grid-column:1/3;font-size:10.5px;color:var(--muted);margin-top:2px}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin-top:6px;align-items:center;font-size:12px}
+.meta label{color:var(--muted)}
+.fiscal{margin-top:8px;font-size:11.5px;color:var(--muted);text-align:right;line-height:1.5}
+.fiscal b{color:var(--ink);font-weight:600}
+
+h2{margin:0 0 6px;font:700 11px/1 'IBM Plex Sans',Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--t)}
+.box{border:1px solid var(--line);padding:10px 12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.f{display:flex;flex-direction:column;gap:1px;min-width:0}
+.f.full{grid-column:1/-1}
+.f>span{font-size:10.5px;color:var(--muted)}
+
+/* campos: se ven como líneas en pantalla y como texto al imprimir */
+input,select,textarea{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:3px 2px;border-radius:0;outline:0}
+input:hover,select:hover,textarea:hover{background:#F4F8FA}
+input:focus,select:focus,textarea:focus{border-bottom-color:var(--t);background:#EEF4F8}
+textarea{resize:none;overflow:hidden;display:block;line-height:1.4}
+.pend{background:var(--warn)}
+
+table{width:100%;border-collapse:collapse}
+th{background:var(--ink);color:#fff;text-align:left;font-weight:600;font-size:11px;padding:6px 8px;letter-spacing:.03em}
+td{border-bottom:1px solid var(--line);padding:2px 4px;vertical-align:top}
+td input,td textarea,td select{border-bottom-color:transparent}
+.r{text-align:right}
+td.imp{padding:5px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.col-n{width:7mm;color:var(--muted);padding-top:6px;text-align:center}
+.col-c{width:15mm}.col-u{width:17mm}.col-m{width:26mm}.col-p{width:28mm}.col-i{width:30mm}.col-x{width:7mm}
+.h2row{display:flex;align-items:baseline;gap:12px}.h2row h2{margin-right:auto}
+.mon{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-bottom:6px}.mon select{width:auto;padding:2px 4px}
+.ref{grid-column:1/-1;text-align:right;font-size:11px;color:var(--muted)}
+.ref input{width:72px;text-align:left}
+body:not(.usd) .solo-usd{display:none!important}
+.del{border:0;background:transparent;color:#B3261E;cursor:pointer;font-size:16px;padding:2px 4px;line-height:1}
+.add{align-self:flex-start;margin-top:6px;border:1.5px dashed var(--t);background:transparent;color:var(--t);padding:5px 12px;cursor:pointer;font-weight:600}
+
+.tot{align-self:flex-end;width:78mm;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.tot .l{color:var(--muted)}
+.tot .v{text-align:right;font-variant-numeric:tabular-nums}
+.tot .in{display:flex;align-items:center;gap:4px;justify-content:flex-end}
+.tot .in input{width:54px;text-align:right}
+.tot .total{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;background:var(--ink);color:#fff;padding:8px 10px;font:700 15px/1.2 'IBM Plex Sans',Arial,sans-serif;margin-top:4px}
+
+.firmas{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:auto;padding-top:26px}
+.firma{border-top:1px solid var(--ink);padding-top:4px;font-size:11px;color:var(--muted);text-align:center}
+.pie{font-size:10.5px;color:var(--muted);text-align:center;border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
+.spacer{flex:1}
+
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  .bar,.hint,.add,.del,.noprint{display:none!important}
+  .doc{margin:0;box-shadow:none;width:210mm;min-height:296mm;page-break-after:avoid}
+  input,select,textarea{border:0!important;background:transparent!important;-webkit-appearance:none;appearance:none;padding:2px 0}
+  input::placeholder,textarea::placeholder{color:transparent}
+  input[type="date"]::-webkit-calendar-picker-indicator{display:none}
+  .pend{background:transparent}
+  tr.vacia{display:none}
+  .mon{display:none}
+  .ref.sin-tc,.vacio,.sin-desc,.sin-mat .col-m{display:none!important}
+  .col-x{display:none}
+  td.col-x,th.col-x{display:none}
+}
+@media screen and (max-width:820px){.doc{width:100%;padding:14px}.head{grid-template-columns:1fr}.tot{width:100%}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="tabs" role="group" aria-label="Documento">
+    <button class="tab" id="tab-p" type="button" aria-pressed="true">Presupuesto</button>
+    <button class="tab" id="tab-r" type="button" aria-pressed="false">Remito</button>
+  </div>
+  <button id="traer" type="button" hidden>Traer ítems del presupuesto</button>
+  <button id="nuevo" type="button">Nuevo documento</button>
+  <button id="imprimir" class="main" type="button">Imprimir / Guardar PDF</button>
+</div>
+<p class="hint">Completá los campos y tocá <b>Imprimir / Guardar PDF</b>. En la ventana de impresión elegí <b>Guardar como PDF</b>, con márgenes en "Ninguno" y sin encabezados ni pies de página. Lo que escribís se guarda solo en esta computadora.</p>
+
+<!-- ======================= PRESUPUESTO ======================= -->
+<section class="doc" id="doc-p">
+  <div class="head" data-head="p"></div>
+
+  <div>
+    <h2>Cliente</h2>
+    <div class="box grid2">
+      <label class="f full"><span>Nombre o razón social</span><input data-k="cliente.nombre" autocomplete="off"></label>
+      <label class="f"><span>CUIT / CUIL / DNI</span><input data-k="cliente.cuit" autocomplete="off"></label>
+      <label class="f"><span>Condición frente al IVA</span>
+        <select data-k="cliente.iva"><option value=""></option><option>Responsable Inscripto</option><option>Monotributista</option><option>IVA Exento</option><option>Consumidor Final</option></select></label>
+      <label class="f full"><span>Domicilio</span><input data-k="cliente.domicilio" autocomplete="off"></label>
+      <label class="f"><span>Contacto</span><input data-k="cliente.contacto" autocomplete="off"></label>
+      <label class="f"><span>Teléfono / email</span><input data-k="cliente.tel" autocomplete="off"></label>
+    </div>
+  </div>
+
+  <textarea data-k="intro" rows="1" aria-label="Texto de introducción" placeholder="Ej. Gracias por su consulta. Cotizamos a continuación nuestro mejor precio por:"></textarea>
+
+  <div>
+    <div class="h2row"><h2>Detalle</h2><label class="mon">Moneda <select data-k="moneda"><option value="ARS">Pesos (ARS)</option><option value="USD">Dólares (USD)</option></select></label></div>
+    <table>
+      <thead><tr><th class="col-n">#</th><th>Descripción</th><th class="col-m">Material</th><th class="col-c r">Cant.</th><th class="col-u">Unidad</th><th class="col-p r">Precio unit. <span data-mon></span></th><th class="col-i r">Importe</th><th class="col-x"></th></tr></thead>
+      <tbody id="p-items"></tbody>
+    </table>
+    <button class="add" id="p-add" type="button">+ Agregar línea</button>
+  </div>
+
+  <div class="tot">
+    <span class="l">Subtotal</span><span class="v" id="t-sub"></span>
+    <span class="l desc">Descuento</span><span class="v in desc"><input data-k="desc" inputmode="decimal" class="r" aria-label="Descuento en porcentaje"> %&nbsp;<span id="t-desc"></span></span>
+    <span class="l">Neto gravado</span><span class="v" id="t-neto"></span>
+    <span class="l">IVA</span><span class="v in"><input data-k="alicuota" inputmode="decimal" class="r" aria-label="Alícuota de IVA"> %&nbsp;<span id="t-iva"></span></span>
+    <div class="total"><span>TOTAL <span data-mon></span></span><span id="t-total"></span></div>
+    <div class="ref solo-usd" id="ref">Dólar de referencia: US$ 1 = $ <input data-k="tc" inputmode="decimal" aria-label="Dólar de referencia en pesos"><br><span id="t-ars"></span></div>
+  </div>
+
+  <div>
+    <h2>Condiciones</h2>
+    <div class="box grid2">
+      <label class="f"><span>Validez de la oferta (días)</span><input data-k="validez" inputmode="numeric"></label>
+      <div class="f"><span>Válido hasta</span><div id="valido" style="padding:3px 2px;border-bottom:1px solid transparent"></div></div>
+      <label class="f full"><span>Plazo de fabricación</span><textarea data-k="plazo" rows="1" placeholder="Ej. 20 días hábiles desde la confirmación"></textarea></label>
+      <label class="f full"><span>Forma de pago</span><textarea data-k="pago" rows="1" placeholder="Ej. Contado anticipado / 50% al confirmar y 50% contra entrega"></textarea></label>
+      <label class="f full"><span>Entrega / envío</span><textarea data-k="envio" rows="1" placeholder="Ej. Sin cargo en San Nicolás; a otras localidades el flete corre por cuenta del cliente"></textarea></label>
+      <label class="f full"><span>Garantía</span><textarea data-k="garantia" rows="1"></textarea></label>
+      <label class="f full solo-usd"><span>Tipo de cambio</span><textarea data-k="tcond" rows="1"></textarea></label>
+      <label class="f full"><span>Observaciones</span><textarea data-k="obs" rows="2" placeholder="Normas, tolerancias, tratamientos, aclaraciones…"></textarea></label>
+      <label class="f"><span>Presupuestó</span><input data-k="vendedor" autocomplete="off"></label>
+      <label class="f"><span>Celular / WhatsApp</span><input data-k="vcel" autocomplete="off"></label>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="firmas" style="grid-template-columns:1fr 1fr;padding-top:6px"><div class="firma">Firma y aclaración — Annessi</div><div class="firma">Conforme del cliente (firma, aclaración y fecha)</div></div>
+</section>
+
+<!-- ======================= REMITO ======================= -->
+<section class="doc" id="doc-r" hidden>
+  <div class="head" data-head="r"></div>
+
+  <div>
+    <h2>Cliente</h2>
+    <div class="box grid2">
+      <label class="f full"><span>Nombre o razón social</span><input data-k="cliente.nombre" autocomplete="off"></label>
+      <label class="f"><span>CUIT / CUIL / DNI</span><input data-k="cliente.cuit" autocomplete="off"></label>
+      <label class="f"><span>Condición frente al IVA</span>
+        <select data-k="cliente.iva"><option value=""></option><option>Responsable Inscripto</option><option>Monotributista</option><option>IVA Exento</option><option>Consumidor Final</option></select></label>
+      <label class="f full"><span>Domicilio</span><input data-k="cliente.domicilio" autocomplete="off"></label>
+      <label class="f full"><span>Lugar de entrega (si es distinto)</span><input data-k="entrega" autocomplete="off"></label>
+    </div>
+  </div>
+
+  <div>
+    <h2>Mercadería entregada</h2>
+    <table>
+      <thead><tr><th class="col-n">#</th><th class="col-c r">Cant.</th><th class="col-u">Unidad</th><th>Descripción</th><th style="width:44mm">Observaciones</th><th class="col-x"></th></tr></thead>
+      <tbody id="r-items"></tbody>
+    </table>
+    <button class="add" id="r-add" type="button">+ Agregar línea</button>
+  </div>
+
+  <div class="box">
+    <label class="f"><span>Observaciones del remito</span><textarea data-k="robs" rows="2" placeholder="Estado de las piezas, transporte, aclaraciones…"></textarea></label>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="firmas">
+    <div class="firma">Entregó — Annessi</div>
+    <div class="firma">Recibí conforme — firma y aclaración</div>
+    <div class="firma">DNI y fecha de recepción</div>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   DATOS DE LA EMPRESA — editá acá lo que cambie.
+   Lo que dejes vacío ('') no se muestra en el documento.
+   Pendientes de completar: ingresos brutos, inicio de actividades.
+   ===================================================================== */
+var EMPRESA = {
+  nombre: 'Annessi',
+  razonSocial: 'David Annessi Mecanizados',
+  cuit: '20-20642031-7',
+  iva: 'Responsable Inscripto',
+  domicilio: 'Gendarmería Nacional 466, Barrio General Güemes',
+  localidad: 'San Nicolás de los Arroyos, Buenos Aires',
+  telefono: '+54 336 434-7460',
+  email: 'contacto@annessi.ar',
+  web: 'annessi.ar',
+  iibb: '',                // PENDIENTE: nº de Ingresos Brutos
+  inicioActividades: '',   // PENDIENTE: fecha de inicio de actividades
+  horario: 'Lunes a viernes de 8 a 16 h'
+};
+var LOGO = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii00IC03Mi42IDUwOC4yIDc2LjYiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQW5uZXNzaSI+PHRpdGxlPkFubmVzc2k8L3RpdGxlPjxwYXRoIGZpbGw9IiMxRTVCOEMiIGQ9Ik0xOS4yMCAwTDAuODAgMEwyNi42MC02OC43MEw0OC4xMC02OC43MEw3My45MCAwTDU0LjgwIDBMNTAuNzAtMTEuOTBMMjMuMzAtMTEuOTBMMTkuMjAgMFpNMzIuNjAtMzkuODBMMjcuNjAtMjUuMzBMNDYuMzAtMjUuMzBMNDEuNDAtMzkuODBRNDEtNDAuOTAgNDAuNDUtNDIuNTVRMzkuOTAtNDQuMjAgMzkuMzUtNDYuMDVRMzguODAtNDcuOTAgMzguMzAtNDkuODBRMzcuODAtNTEuNzAgMzcuMzAtNTMuMTBMMzcuMzAtNTMuMTBMMzYuNjAtNTMuMTBRMzYuMjAtNTEuMjAgMzUuNTAtNDguODBMMzUuNTAtNDguODBMMzQtNDRRMzMuMjAtNDEuNjAgMzIuNjAtMzkuODBMMzIuNjAtMzkuODBaTTk2LjIwIDBMNzkuNjAgMEw3OS42MC02OC43MEw5NS41MC02OC43MEwxMjAuNTAtMzYuODBRMTIxLjIwLTM2IDEyMi4zNS0zNC41MFExMjMuNTAtMzMgMTI0LjYwLTMxLjQ1UTEyNS43MC0yOS45MCAxMjYuMjAtMjlMMTI2LjIwLTI5TDEyNi43MC0yOS4xMEwxMjYuNzAtNjguNzBMMTQzLjMwLTY4LjcwTDE0My4zMCAwTDEyNy41MCAwTDEwMS0zMy42MFE5OS43MC0zNS4yMCA5OC41NS0zNi45MFE5Ny40MC0zOC42MCA5Ni43MC0zOS43MEw5Ni43MC0zOS43MEw5Ni4yMC0zOS42MEw5Ni4yMCAwWk0xNzIuNDAgMEwxNTUuODAgMEwxNTUuODAtNjguNzBMMTcxLjcwLTY4LjcwTDE5Ni43MC0zNi44MFExOTcuNDAtMzYgMTk4LjU1LTM0LjUwUTE5OS43MC0zMyAyMDAuODAtMzEuNDVRMjAxLjkwLTI5LjkwIDIwMi40MC0yOUwyMDIuNDAtMjlMMjAyLjkwLTI5LjEwTDIwMi45MC02OC43MEwyMTkuNTAtNjguNzBMMjE5LjUwIDBMMjAzLjcwIDBMMTc3LjIwLTMzLjYwUTE3NS45MC0zNS4yMCAxNzQuNzUtMzYuOTBRMTczLjYwLTM4LjYwIDE3Mi45MC0zOS43MEwxNzIuOTAtMzkuNzBMMTcyLjQwLTM5LjYwTDE3Mi40MCAwWk0yODkuNjAgMEwyMzIuMjAgMEwyMzIuMjAtNjguNzBMMjg4LjkwLTY4LjcwTDI4OC45MC01NC43MEwyNTAuMTAtNTQuNzBMMjUwLjEwLTQxLjgwTDI4NC00MS44MEwyODQtMjguMTBMMjUwLjEwLTI4LjEwTDI1MC4xMC0xNEwyODkuNjAtMTRMMjg5LjYwIDBaTTMyNy45MCAxLjIwTDMyNy45MCAxLjIwUTMyMS40MCAxLjIwIDMxNS43MCAwLjA1UTMxMC0xLjEwIDMwNS42NS0zLjcwUTMwMS4zMC02LjMwIDI5OC44MC0xMC41NVEyOTYuMzAtMTQuODAgMjk2LjMwLTIxTDI5Ni4zMC0yMUwyOTYuMzAtMjEuOTBRMjk2LjMwLTIyLjQwIDI5Ni40MC0yMi43MEwyOTYuNDAtMjIuNzBMMzEzLjcwLTIyLjcwUTMxMy43MC0yMi40MCAzMTMuNjUtMjEuOTVRMzEzLjYwLTIxLjUwIDMxMy42MC0yMS4yMEwzMTMuNjAtMjEuMjBRMzEzLjYwLTE4IDMxNS4yNS0xNi4wNVEzMTYuOTAtMTQuMTAgMzE5LjkwLTEzLjI1UTMyMi45MC0xMi40MCAzMjYuOTAtMTIuNDBMMzI2LjkwLTEyLjQwUTMyOS4xMC0xMi40MCAzMzEtMTIuNjBRMzMyLjkwLTEyLjgwIDMzNC40MC0xMy4zMFEzMzUuOTAtMTMuODAgMzM3LjA1LTE0LjU1UTMzOC4yMC0xNS4zMCAzMzguNzUtMTYuMzVRMzM5LjMwLTE3LjQwIDMzOS4zMC0xOC44MEwzMzkuMzAtMTguODBRMzM5LjMwLTIxLjEwIDMzNy41NS0yMi42MFEzMzUuODAtMjQuMTAgMzMyLjg1LTI1LjEwUTMyOS45MC0yNi4xMCAzMjYuMjAtMjdRMzIyLjUwLTI3LjkwIDMxOC41MC0yOC45MFEzMTQuNTAtMjkuOTAgMzEwLjgwLTMxLjQwUTMwNy4xMC0zMi45MCAzMDQuMTUtMzUuMjBRMzAxLjIwLTM3LjUwIDI5OS40NS00MC45NVEyOTcuNzAtNDQuNDAgMjk3LjcwLTQ5LjMwTDI5Ny43MC00OS4zMFEyOTcuNzAtNTQuNzAgMzAwLTU4LjY1UTMwMi4zMC02Mi42MCAzMDYuMzUtNjUuMTBRMzEwLjQwLTY3LjYwIDMxNS43MC02OC43NVEzMjEtNjkuOTAgMzI3LTY5LjkwTDMyNy02OS45MFEzMzIuOTAtNjkuOTAgMzM4LjA1LTY4LjcwUTM0My4yMC02Ny41MCAzNDcuMjAtNjQuOTVRMzUxLjIwLTYyLjQwIDM1My40NS01OC41NVEzNTUuNzAtNTQuNzAgMzU1LjgwLTQ5LjMwTDM1NS44MC00OS4zMEwzNTUuODAtNDguMTBMMzM4LjYwLTQ4LjEwTDMzOC42MC00OC44MFEzMzguNjAtNTEuMTAgMzM3LjM1LTUyLjg1UTMzNi4xMC01NC42MCAzMzMuNjAtNTUuNjVRMzMxLjEwLTU2LjcwIDMyNy40MC01Ni43MFEzMjMuNzAtNTYuNzAgMzIxLjE1LTU2UTMxOC42MC01NS4zMCAzMTcuMjUtNTRRMzE1LjkwLTUyLjcwIDMxNS45MC01MC45MEwzMTUuOTAtNTAuOTBRMzE1LjkwLTQ4LjcwIDMxNy42NS00Ny4zMFEzMTkuNDAtNDUuOTAgMzIyLjQwLTQ0LjkwUTMyNS40MC00My45MCAzMjkuMTAtNDMuMDVRMzMyLjgwLTQyLjIwIDMzNi43NS00MS4yNVEzNDAuNzAtNDAuMzAgMzQ0LjQwLTM4Ljg1UTM0OC4xMC0zNy40MCAzNTEuMTAtMzUuMTVRMzU0LjEwLTMyLjkwIDM1NS44NS0yOS42MFEzNTcuNjAtMjYuMzAgMzU3LjYwLTIxLjYwTDM1Ny42MC0yMS42MFEzNTcuNjAtMTMuNDAgMzUzLjc1LTguNDBRMzQ5LjkwLTMuNDAgMzQzLjE1LTEuMTBRMzM2LjQwIDEuMjAgMzI3LjkwIDEuMjBaTTM5NS4xMCAxLjIwTDM5NS4xMCAxLjIwUTM4OC42MCAxLjIwIDM4Mi45MCAwLjA1UTM3Ny4yMC0xLjEwIDM3Mi44NS0zLjcwUTM2OC41MC02LjMwIDM2Ni4wMC0xMC41NVEzNjMuNTAtMTQuODAgMzYzLjUwLTIxTDM2My41MC0yMUwzNjMuNTAtMjEuOTBRMzYzLjUwLTIyLjQwIDM2My42MC0yMi43MEwzNjMuNjAtMjIuNzBMMzgwLjkwLTIyLjcwUTM4MC45MC0yMi40MCAzODAuODUtMjEuOTVRMzgwLjgwLTIxLjUwIDM4MC44MC0yMS4yMEwzODAuODAtMjEuMjBRMzgwLjgwLTE4IDM4Mi40NS0xNi4wNVEzODQuMTAtMTQuMTAgMzg3LjEwLTEzLjI1UTM5MC4xMC0xMi40MCAzOTQuMTAtMTIuNDBMMzk0LjEwLTEyLjQwUTM5Ni4zMC0xMi40MCAzOTguMjAtMTIuNjBRNDAwLjEwLTEyLjgwIDQwMS42MC0xMy4zMFE0MDMuMTAtMTMuODAgNDA0LjI1LTE0LjU1UTQwNS40MC0xNS4zMCA0MDUuOTUtMTYuMzVRNDA2LjUwLTE3LjQwIDQwNi41MC0xOC44MEw0MDYuNTAtMTguODBRNDA2LjUwLTIxLjEwIDQwNC43NS0yMi42MFE0MDMtMjQuMTAgNDAwLjA1LTI1LjEwUTM5Ny4xMC0yNi4xMCAzOTMuNDAtMjdRMzg5LjcwLTI3LjkwIDM4NS43MC0yOC45MFEzODEuNzAtMjkuOTAgMzc4LjAwLTMxLjQwUTM3NC4zMC0zMi45MCAzNzEuMzUtMzUuMjBRMzY4LjQwLTM3LjUwIDM2Ni42NS00MC45NVEzNjQuOTAtNDQuNDAgMzY0LjkwLTQ5LjMwTDM2NC45MC00OS4zMFEzNjQuOTAtNTQuNzAgMzY3LjIwLTU4LjY1UTM2OS41MC02Mi42MCAzNzMuNTUtNjUuMTBRMzc3LjYwLTY3LjYwIDM4Mi45MC02OC43NVEzODguMjAtNjkuOTAgMzk0LjIwLTY5LjkwTDM5NC4yMC02OS45MFE0MDAuMTAtNjkuOTAgNDA1LjI1LTY4LjcwUTQxMC40MC02Ny41MCA0MTQuNDAtNjQuOTVRNDE4LjQwLTYyLjQwIDQyMC42NS01OC41NVE0MjIuOTAtNTQuNzAgNDIzLTQ5LjMwTDQyMy00OS4zMEw0MjMtNDguMTBMNDA1LjgwLTQ4LjEwTDQwNS44MC00OC44MFE0MDUuODAtNTEuMTAgNDA0LjU1LTUyLjg1UTQwMy4zMC01NC42MCA0MDAuODAtNTUuNjVRMzk4LjMwLTU2LjcwIDM5NC42MC01Ni43MFEzOTAuOTAtNTYuNzAgMzg4LjM1LTU2UTM4NS44MC01NS4zMCAzODQuNDUtNTRRMzgzLjEwLTUyLjcwIDM4My4xMC01MC45MEwzODMuMTAtNTAuOTBRMzgzLjEwLTQ4LjcwIDM4NC44NS00Ny4zMFEzODYuNjAtNDUuOTAgMzg5LjYwLTQ0LjkwUTM5Mi42MC00My45MCAzOTYuMzAtNDMuMDVRNDAwLTQyLjIwIDQwMy45NS00MS4yNVE0MDcuOTAtNDAuMzAgNDExLjYwLTM4Ljg1UTQxNS4zMC0zNy40MCA0MTguMzAtMzUuMTVRNDIxLjMwLTMyLjkwIDQyMy4wNS0yOS42MFE0MjQuODAtMjYuMzAgNDI0LjgwLTIxLjYwTDQyNC44MC0yMS42MFE0MjQuODAtMTMuNDAgNDIwLjk1LTguNDBRNDE3LjEwLTMuNDAgNDEwLjM1LTEuMTBRNDAzLjYwIDEuMjAgMzk1LjEwIDEuMjBaTTQ1MS43MCAwTDQzMy44MCAwTDQzMy44MC02OC43MEw0NTEuNzAtNjguNzBMNDUxLjcwIDBaTTQ4My4xOTk5OTk5OTk5OTk5MyAtNjguNlE0ODYuMjU5OTk5OTk5OTk5OTMgLTU0LjY2IDUwMC4xOTk5OTk5OTk5OTk5MyAtNTEuNTk5OTk5OTk5OTk5OTk0UTQ4Ni4yNTk5OTk5OTk5OTk5MyAtNDguNTM5OTk5OTk5OTk5OTkgNDgzLjE5OTk5OTk5OTk5OTkzIC0zNC41OTk5OTk5OTk5OTk5OTRRNDgwLjEzOTk5OTk5OTk5OTkzIC00OC41Mzk5OTk5OTk5OTk5OSA0NjYuMTk5OTk5OTk5OTk5OTMgLTUxLjU5OTk5OTk5OTk5OTk5NFE0ODAuMTM5OTk5OTk5OTk5OTMgLTU0LjY2IDQ4My4xOTk5OTk5OTk5OTk5MyAtNjguNloiLz48L3N2Zz4K'; /* img/logo/annessi-wordmark.svg */
+
+/* ---------------------------- utilidades ---------------------------- */
+var $ = function (s, r) { return (r || document).querySelector(s); };
+var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+var num = function (v) { var n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+var money = function (n, mon) { mon = mon || (S && S.moneda) || 'ARS'; return (mon === 'USD' ? 'US$ ' : '$ ') + new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0); };
+var fprecio = function (v) { return String(v == null ? '' : v).trim() === '' ? '' : new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(num(v)); };
+var hoy = function () { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+var LS = { get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+var pad = function (n) { return String(n).padStart(4, '0'); };
+
+/* ------------------------------ estado ------------------------------ */
+var lineaP = function () { return { d: '', m: '', c: '', u: 'u.', p: '' }; };
+var lineaR = function () { return { d: '', c: '', u: 'u.', o: '' }; };
+/* textos por defecto de un presupuesto nuevo */
+var INTRO = 'Gracias por su consulta. Cotizamos a continuación nuestro mejor precio por:';
+var TCOND = 'Dólar divisa tipo vendedor del Banco Nación del día anterior al pago. Si varía más de un 3% respecto del dólar de referencia, se re-cotiza.';
+/* lo que se conserva al tocar "Nuevo documento" */
+var GARANTIA = '6 meses desde la entrega contra defectos de fabricación. No cubre desgaste normal, mal uso ni modificaciones hechas por terceros.';
+var FIJOS = ['moneda', 'intro', 'plazo', 'pago', 'envio', 'garantia', 'tcond', 'vendedor', 'vcel', 'validez', 'alicuota'];
+function nuevoEstado(prev) {
+  var arr = function (f, n) { var a = []; for (var i = 0; i < n; i++) a.push(f()); return a; };
+  var e = {
+    pNro: pad((parseInt(LS.get('annessi_ult_p'), 10) || 0) + 1), rNro: pad((parseInt(LS.get('annessi_ult_r'), 10) || 0) + 1),
+    fecha: hoy(), rFecha: hoy(), ref: '', validez: '15', desc: '', alicuota: '21',
+    cliente: { nombre: '', cuit: '', iva: '', domicilio: '', contacto: '', tel: '' },
+    items: arr(lineaP, 5), ritems: arr(lineaR, 5), plazo: '', pago: '', obs: '', robs: '', entrega: '',
+    moneda: 'ARS', intro: INTRO, envio: '', garantia: GARANTIA, tcond: TCOND, tc: '', vendedor: 'David Annessi', vcel: '+54 336 434-7460'
+  };
+  if (prev) FIJOS.forEach(function (k) { if (prev[k] != null) e[k] = prev[k]; });
+  return e;
+}
+var S;
+try { S = JSON.parse(LS.get('annessi_borrador') || 'null'); } catch (e) { S = null; }
+if (!S || !S.cliente || !S.items) S = nuevoEstado();
+else { /* borrador de la versión anterior: completa los campos nuevos */
+  var base = nuevoEstado(); for (var k in base) if (S[k] == null) S[k] = base[k];
+  for (var c in base.cliente) if (S.cliente[c] == null) S.cliente[c] = '';
+  S.items.forEach(function (l) { if (l.m == null) l.m = ''; });
+}
+var guardar = function () { LS.set('annessi_borrador', JSON.stringify(S)); };
+
+function getPath(k) { return k.split('.').reduce(function (o, p) { return o == null ? '' : o[p]; }, S); }
+function setPath(k, v) { var p = k.split('.'), o = S; while (p.length > 1) o = o[p.shift()]; o[p[0]] = v; }
+
+/* ------------------------- encabezado de cada hoja ------------------------- */
+function cabecera(t) {
+  var e = EMPRESA, esP = t === 'p';
+  var emp = [e.domicilio, e.localidad].filter(Boolean).join(' · ') + '<br>' +
+    [e.telefono && 'Tel. / WhatsApp <b>' + esc(e.telefono) + '</b>', e.email && esc(e.email), e.web && esc(e.web)].filter(Boolean).join(' · ') +
+    (e.horario ? '<br>' + esc(e.horario) : '');
+  var fis = ['CUIT <b>' + esc(e.cuit) + '</b>', esc(e.iva), e.iibb && 'Ing. Brutos <b>' + esc(e.iibb) + '</b>', e.inicioActividades && 'Inicio de actividades <b>' + esc(e.inicioActividades) + '</b>'].filter(Boolean).join('<br>');
+  return '<div><img src="' + LOGO + '" alt="' + esc(e.nombre) + ' · ' + esc(e.razonSocial) + '"><div class="rs">' + esc(e.razonSocial) + '</div><div class="emp">' + emp + '</div></div>' +
+    '<div><div class="tipo"><h1>' + (esP ? 'PRESUPUESTO' : 'REMITO') + '</h1>' +
+    (esP ? '' : '<div class="x" aria-hidden="true">X</div>') +
+    '<div class="leyenda">' + (esP ? 'Documento no válido como factura' : 'Documento no válido como factura') + '</div></div>' +
+    '<div class="meta"><label>N°</label><input data-k="' + (esP ? 'pNro' : 'rNro') + '" autocomplete="off">' +
+    '<label>Fecha</label><input type="date" data-k="' + (esP ? 'fecha' : 'rFecha') + '">' +
+    (esP ? '' : '<label>Presupuesto N°</label><input data-k="ref" autocomplete="off" placeholder="Opcional">') +
+    '</div><div class="fiscal">' + fis + '</div></div>';
+}
+$$('[data-head]').forEach(function (h) { h.innerHTML = cabecera(h.getAttribute('data-head')); });
+$$('[data-pie]').forEach(function (p) {
+  var e = EMPRESA;
+  p.textContent = e.nombre + ' · ' + e.razonSocial + ' · CUIT ' + e.cuit + ' · ' + e.iva;
+});
+
+/* ------------------------- campos simples ------------------------- */
+function pintarCampos() {
+  $$('[data-k]').forEach(function (el) { el.value = getPath(el.getAttribute('data-k')); });
+}
+document.addEventListener('input', function (ev) {
+  var el = ev.target, k = el.getAttribute && el.getAttribute('data-k');
+  if (k) {
+    setPath(k, el.value);
+    $$('[data-k="' + k + '"]').forEach(function (o) { if (o !== el) o.value = el.value; });
+    if (el.tagName === 'TEXTAREA') crece(el);
+    recalcular(); guardar();
+  }
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.getAttribute('data-k') !== 'tc') return;
+  ev.target.value = S.tc = fprecio(ev.target.value); recalcular(); guardar();
+});
+function crece(t) { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+function crecerTodo() { $$('textarea').forEach(function (t) { if (t.offsetParent) crece(t); }); }
+
+/* ------------------------- tablas de líneas ------------------------- */
+function filaP(l, i) {
+  return '<tr data-i="' + i + '"><td class="col-n">' + (i + 1) + '</td>' +
+    '<td><textarea rows="1" data-f="d" aria-label="Descripción">' + esc(l.d) + '</textarea></td>' +
+    '<td class="col-m"><textarea rows="1" data-f="m" aria-label="Material">' + esc(l.m) + '</textarea></td>' +
+    '<td class="col-c"><input class="r" data-f="c" inputmode="decimal" value="' + esc(l.c) + '" aria-label="Cantidad"></td>' +
+    '<td class="col-u"><input data-f="u" value="' + esc(l.u) + '" list="unidades" aria-label="Unidad"></td>' +
+    '<td class="col-p"><input class="r" data-f="p" inputmode="decimal" value="' + esc(fprecio(l.p)) + '" aria-label="Precio unitario"></td>' +
+    '<td class="imp col-i" data-imp></td>' +
+    '<td class="col-x"><button class="del" type="button" data-del title="Quitar la línea">×</button></td></tr>';
+}
+function filaR(l, i) {
+  return '<tr data-i="' + i + '"><td class="col-n">' + (i + 1) + '</td>' +
+    '<td class="col-c"><input class="r" data-f="c" inputmode="decimal" value="' + esc(l.c) + '" aria-label="Cantidad"></td>' +
+    '<td class="col-u"><input data-f="u" value="' + esc(l.u) + '" list="unidades" aria-label="Unidad"></td>' +
+    '<td><textarea rows="1" data-f="d" aria-label="Descripción">' + esc(l.d) + '</textarea></td>' +
+    '<td><textarea rows="1" data-f="o" aria-label="Observaciones">' + esc(l.o) + '</textarea></td>' +
+    '<td class="col-x"><button class="del" type="button" data-del title="Quitar la línea">×</button></td></tr>';
+}
+function pintarTablas() {
+  $('#p-items').innerHTML = S.items.map(filaP).join('');
+  $('#r-items').innerHTML = S.ritems.map(filaR).join('');
+  crecerTodo(); recalcular();
+}
+['p', 'r'].forEach(function (t) {
+  var tb = $('#' + t + '-items'), key = t === 'p' ? 'items' : 'ritems';
+  tb.addEventListener('input', function (ev) {
+    var tr = ev.target.closest('tr'), f = ev.target.getAttribute('data-f');
+    if (!tr || !f) return;
+    S[key][+tr.getAttribute('data-i')][f] = ev.target.value;
+    if (ev.target.tagName === 'TEXTAREA') crece(ev.target);
+    recalcular(); guardar();
+  });
+  tb.addEventListener('change', function (ev) {
+    if (ev.target.getAttribute('data-f') !== 'p') return;
+    var tr = ev.target.closest('tr'); ev.target.value = fprecio(ev.target.value);
+    S[key][+tr.getAttribute('data-i')].p = ev.target.value; recalcular(); guardar();
+  });
+  tb.addEventListener('click', function (ev) {
+    if (!ev.target.hasAttribute('data-del')) return;
+    var i = +ev.target.closest('tr').getAttribute('data-i');
+    S[key].splice(i, 1); if (!S[key].length) S[key].push(t === 'p' ? lineaP() : lineaR());
+    pintarTablas(); guardar();
+  });
+  $('#' + t + '-add').addEventListener('click', function () { S[key].push(t === 'p' ? lineaP() : lineaR()); pintarTablas(); guardar(); });
+});
+
+/* ----------------------------- cálculos ----------------------------- */
+function recalcular() {
+  var sub = 0;
+  $$('#p-items tr').forEach(function (tr) {
+    var l = S.items[+tr.getAttribute('data-i')], imp = num(l.c) * num(l.p);
+    sub += imp;
+    $('[data-imp]', tr).textContent = imp ? money(imp) : '';
+    tr.classList.toggle('vacia', !l.d && !l.m && !l.c && !l.p);
+  });
+  $$('#r-items tr').forEach(function (tr) {
+    var l = S.ritems[+tr.getAttribute('data-i')];
+    tr.classList.toggle('vacia', !l.d && !l.c && !l.o);
+  });
+  var d = sub * num(S.desc) / 100, neto = sub - d, iva = neto * num(S.alicuota) / 100;
+  $('#t-sub').textContent = money(sub);
+  $('#t-desc').textContent = d ? '−' + money(d) : money(0);
+  $('#t-neto').textContent = money(neto);
+  $('#t-iva').textContent = money(iva);
+  $('#t-total').textContent = money(neto + iva);
+  var usd = S.moneda === 'USD', tc = num(S.tc);
+  document.body.classList.toggle('usd', usd);
+  $$('[data-mon]').forEach(function (m) { m.textContent = usd ? '(USD)' : ''; });
+  $('#t-ars').textContent = usd && tc ? 'Total en pesos ≈ ' + money((neto + iva) * tc, 'ARS') : '';
+  $('#ref').classList.toggle('sin-tc', !tc);
+  $$('.tot .desc').forEach(function (x) { x.classList.toggle('sin-desc', !d); });
+  /* en el papel no salen los campos de condiciones que quedaron vacíos */
+  $$('#doc-p .f [data-k]').forEach(function (t) { t.closest('.f').classList.toggle('vacio', !String(t.value).trim()); });
+  $('#doc-p table').classList.toggle('sin-mat', !S.items.some(function (l) { return String(l.m || '').trim(); }));
+  var v = '';
+  if (S.fecha && num(S.validez) > 0) {
+    var f = new Date(S.fecha + 'T12:00:00'); f.setDate(f.getDate() + Math.round(num(S.validez)));
+    v = f.toLocaleDateString('es-AR');
+  }
+  $('#valido').textContent = v;
+}
+
+/* ----------------------------- pestañas y botones ----------------------------- */
+function mostrar(t) {
+  $('#doc-p').hidden = t !== 'p'; $('#doc-r').hidden = t !== 'r';
+  $('#tab-p').setAttribute('aria-pressed', t === 'p'); $('#tab-r').setAttribute('aria-pressed', t === 'r');
+  $('#traer').hidden = t !== 'r';
+  LS.set('annessi_tab', t); crecerTodo();
+}
+var actual = function () { return $('#doc-p').hidden ? 'r' : 'p'; };
+$('#tab-p').addEventListener('click', function () { mostrar('p'); });
+$('#tab-r').addEventListener('click', function () { mostrar('r'); });
+$('#traer').addEventListener('click', function () {
+  var l = S.items.filter(function (i) { return i.d || i.c; });
+  if (!l.length) { alert('El presupuesto todavía no tiene líneas cargadas.'); return; }
+  S.ritems = l.map(function (i) { return { d: i.d + (i.m ? ' — ' + i.m : ''), c: i.c, u: i.u, o: '' }; });
+  S.ref = S.pNro; pintarCampos(); pintarTablas(); guardar();
+});
+$('#nuevo').addEventListener('click', function () {
+  if (!confirm('¿Empezar un documento nuevo? Se borran el cliente y las líneas; las condiciones (moneda, pago, plazos, envío, quién presupuesta) se mantienen.')) return;
+  S = nuevoEstado(S); pintarCampos(); pintarTablas(); guardar();
+});
+$('#imprimir').addEventListener('click', function () { window.print(); });
+
+var tituloOriginal = document.title;
+window.addEventListener('beforeprint', function () {
+  crecerTodo();
+  var t = actual();
+  document.title = (t === 'p' ? 'Presupuesto ' + S.pNro : 'Remito ' + S.rNro) + ' - ' + (S.cliente.nombre || 'cliente');
+});
+window.addEventListener('afterprint', function () {
+  document.title = tituloOriginal;
+  var t = actual(), n = parseInt(t === 'p' ? S.pNro : S.rNro, 10);
+  if (n) LS.set(t === 'p' ? 'annessi_ult_p' : 'annessi_ult_r', String(n));
+});
+
+/* ------------------------------ inicio ------------------------------ */
+var dl = document.createElement('datalist'); dl.id = 'unidades';
+dl.innerHTML = ['u.', 'kg', 'm', 'mm', 'hs', 'serie', 'juego', 'global'].map(function (u) { return '<option value="' + u + '">'; }).join('');
+document.body.appendChild(dl);
+pintarCampos(); pintarTablas(); mostrar(LS.get('annessi_tab') === 'r' ? 'r' : 'p');
+window.addEventListener('resize', crecerTodo);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(crecerTodo);
+</script>
+</body>
+</html>
