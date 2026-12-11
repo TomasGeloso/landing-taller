@@ -89,6 +89,10 @@ body:not(.usd) .solo-usd{display:none!important}
   .bar,.hint,.add,.del,.noprint{display:none!important}
   .doc{margin:0;box-shadow:none;width:210mm;min-height:296mm;page-break-after:avoid}
   input,select,textarea{border:0!important;background:transparent!important;-webkit-appearance:none;appearance:none;padding:2px 0}
+  /* el alto de los textos se calcula con el ancho de la hoja, no el de la pantalla */
+  textarea{field-sizing:content;height:auto!important;min-height:0}
+  .doc{gap:7px}
+  .firmas{padding-top:16px}
   input::placeholder,textarea::placeholder{color:transparent}
   input[type="date"]::-webkit-calendar-picker-indicator{display:none}
   .pend{background:transparent}
